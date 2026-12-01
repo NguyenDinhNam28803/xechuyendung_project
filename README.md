@@ -176,12 +176,12 @@ URL này phải truy cập được **từ môi trường chạy Next.js**; đâ
 ## Lệnh
 
 ```bash
-npm run dev        # Next.js dev server, cổng 3000
+npm run dev        # Next.js dev server, cổng 3002
 npm run lint       # ESLint
 npm run typecheck  # Sinh route types và kiểm tra TypeScript
 npm test           # node:test cho các hàm bảo mật (redirect, whitelist, CSRF)
 npm run build      # Build production
-npm run start      # Chạy build production, cổng 3000
+npm run start      # Chạy build production, cổng 3002
 npm run gen:api    # Sinh lại kiểu dữ liệu từ OpenAPI của server
 npm run test:e2e   # Playwright E2E trang quản trị (cần API + PostgreSQL, xem dưới)
 ```

@@ -6,7 +6,8 @@ export type Vehicle = {
   slug: string;
   name: string;
   make: string;
-  category: VehicleCategory;
+  /** Tên danh mục; dữ liệu từ API có thể có danh mục ngoài danh sách mẫu. */
+  category: string;
   description: string;
   artwork: VehicleArtworkKind;
   images: string[];
@@ -34,10 +35,13 @@ export const vehicleCategoryBySlug = {
   "xe-bon-moi-truong": "Xe bồn / xe môi trường",
 } as const satisfies Record<string, VehicleCategory>;
 
-export const contactVehicleCategories = [
-  ...vehicleCategories.slice(1),
-  "Khác / cần tư vấn",
-] as const;
+/** Lựa chọn ngoài danh mục xe trong form liên hệ (server chấp nhận giá trị này). */
+export const otherContactCategory = "Khác / cần tư vấn";
+
+/** Danh mục mẫu, chỉ dùng khi API nội dung không phản hồi. */
+export const sampleVehicleCategories = Object.entries(vehicleCategoryBySlug).map(
+  ([slug, name]) => ({ name, slug, description: "" }),
+);
 
 const maximumVehicleImages = 4;
 

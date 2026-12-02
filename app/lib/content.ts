@@ -1,9 +1,15 @@
 import { articles as staticArticles, type Article } from "../data/articles";
 import {
   getVehicleBySlug as getStaticVehicleBySlug,
+  sampleVehicleCategories,
   vehicles as staticVehicles,
   type Vehicle,
 } from "../data/vehicles";
+import type { paths } from "./generated/api-schema";
+
+/** Danh mục xe công khai: tên, slug dùng trong `/xe?loai=`, mô tả. */
+export type PublicVehicleCategory =
+  paths["/api/v1/vehicle-categories"]["get"]["responses"][200]["content"]["application/json"][number];
 import { connection } from "next/server";
 import {
   pendingPolicies,
@@ -39,6 +45,19 @@ export async function getPublicVehicle(
     );
   }
   return (await response.json()) as Vehicle;
+}
+
+export async function getPublicVehicleCategories(): Promise<
+  PublicVehicleCategory[]
+> {
+  const response = await requestContentApi("/vehicle-categories");
+  if (!response) return sampleVehicleCategories;
+  if (!response.ok) {
+    throw new Error(
+      `Content API returned ${response.status} while loading vehicle categories.`,
+    );
+  }
+  return (await response.json()) as PublicVehicleCategory[];
 }
 
 export async function getPublicArticles(): Promise<Article[]> {

@@ -10,6 +10,7 @@ import { getPublicVehicle, getPublicVehicleCategories } from "../../lib/content"
 export const metadata: Metadata = {
   title: "Liên hệ tư vấn xe",
   description: "Gọi điện, gửi email hoặc gửi yêu cầu tư vấn xe tải và xe chuyên dụng qua biểu mẫu.",
+  alternates: { canonical: "/lien-he" },
 };
 
 const steps = [

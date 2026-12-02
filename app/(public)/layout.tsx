@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
+import { jsonLdString, organizationJsonLd, siteName, siteUrl } from "../lib/site";
 import "./public.css";
 
 /*
@@ -10,13 +11,16 @@ import "./public.css";
  * Không nạp globals.css cũ (chỉ còn trang quản trị trong (site) dùng).
  */
 export const metadata: Metadata = {
+  // Gốc cho URL tuyệt đối (canonical, og:url, og:image) của mọi trang con.
+  metadataBase: new URL(siteUrl()),
   title: {
     default: "Xe Chuyên Dụng: xe tải và xe chuyên dụng cho doanh nghiệp",
     template: "%s · Xe Chuyên Dụng",
   },
   description:
     "Xe chữa cháy, xe cứu hộ, xe bồn và xe tải gắn cẩu, tư vấn cấu hình theo công việc và đối chiếu thông số với hồ sơ từng xe.",
-  openGraph: { type: "website", locale: "vi_VN", siteName: "Xe Chuyên Dụng" },
+  openGraph: { type: "website", locale: "vi_VN", siteName },
+  twitter: { card: "summary_large_image" },
 };
 
 export const viewport: Viewport = {
@@ -42,7 +46,14 @@ export default function PublicLayout({ children }: { children: ReactNode }) {
         {/* eslint-disable-next-line @next/next/no-css-tags -- kit CSS tĩnh dùng chung với trang chủ */}
         <link rel="stylesheet" href="/assets/ui/cards.css" precedence="kit" />
       </head>
-      <body>{children}</body>
+      <body>
+        <script
+          type="application/ld+json"
+          // jsonLdString thoát "<" nên nội dung không thể đóng thẻ script.
+          dangerouslySetInnerHTML={{ __html: jsonLdString(organizationJsonLd()) }}
+        />
+        {children}
+      </body>
     </html>
   );
 }

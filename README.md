@@ -251,6 +251,9 @@ tests/                   # node:test
 
 ## Trước khi phát hành
 
+- Đặt `SITE_URL` là địa chỉ chính thức (ví dụ `https://xechuyendung.vn`) để canonical, sitemap,
+  Open Graph và JSON-LD dùng đúng tên miền. Không đặt thì dùng tên miền production của
+  Vercel (`VERCEL_PROJECT_PRODUCTION_URL`), rồi `http://localhost:3002`.
 - Đặt `CONTENT_API_URL` trỏ đến server production qua HTTPS; bảo đảm Next.js
   server truy cập được API và API truy cập được PostgreSQL.
 - Dùng secrets riêng cho môi trường production; không commit `.env.local`.

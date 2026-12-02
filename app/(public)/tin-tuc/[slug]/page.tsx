@@ -1,20 +1,44 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import { Suspense } from "react";
 import { Breadcrumbs } from "../../../components/page-head";
 import SiteFooter from "../../../components/site-footer";
 import SiteHeader from "../../../components/site-header";
-import { getPublicArticle } from "../../../lib/content";
+import { getPublicArticle, getSlugRedirect } from "../../../lib/content";
+import {
+  absoluteUrl,
+  breadcrumbJsonLd,
+  jsonLdString,
+  metaDescription,
+  siteName,
+  siteUrl,
+} from "../../../lib/site";
 
 type ArticlePageProps = { params: Promise<{ slug: string }> };
 
 export async function generateMetadata({ params }: ArticlePageProps): Promise<Metadata> {
   const { slug } = await params;
   const article = await getPublicArticle(slug);
-  return article
-    ? { title: article.title, description: article.summary, openGraph: { type: "article" } }
-    : { title: "Không tìm thấy bài viết" };
+  if (!article) {
+    // Xem ghi chú ở app/(public)/xe/[slug]/page.tsx: redirect ở đây trả 308 thật cho bot.
+    const current = await getSlugRedirect("article", slug);
+    if (current) permanentRedirect(`/tin-tuc/${current}`);
+    return { title: "Không tìm thấy bài viết", robots: { index: false } };
+  }
+  const description = metaDescription(article.seoDescription || article.summary);
+  return {
+    title: article.seoTitle ? { absolute: article.seoTitle } : article.title,
+    description,
+    alternates: { canonical: `/tin-tuc/${article.slug}` },
+    openGraph: {
+      type: "article",
+      title: article.seoTitle || article.title,
+      description,
+      url: `/tin-tuc/${article.slug}`,
+      ...(article.updatedAt ? { modifiedTime: article.updatedAt } : {}),
+    },
+  };
 }
 
 export default function ArticlePage({ params }: ArticlePageProps) {
@@ -32,10 +56,36 @@ export default function ArticlePage({ params }: ArticlePageProps) {
 async function ArticleContent({ params }: ArticlePageProps) {
   const { slug } = await params;
   const article = await getPublicArticle(slug);
-  if (!article) notFound();
+  if (!article) {
+    const current = await getSlugRedirect("article", slug);
+    if (current) permanentRedirect(`/tin-tuc/${current}`);
+    notFound();
+  }
+  const url = absoluteUrl(`/tin-tuc/${article.slug}`);
+  const structuredData = [
+    {
+      "@context": "https://schema.org",
+      "@type": "Article",
+      headline: article.title,
+      description: article.summary,
+      articleSection: article.category,
+      inLanguage: "vi",
+      mainEntityOfPage: url,
+      url,
+      ...(article.updatedAt ? { dateModified: article.updatedAt } : {}),
+      author: { "@type": "Organization", name: siteName, url: siteUrl() },
+      publisher: { "@type": "Organization", name: siteName, url: siteUrl() },
+    },
+    breadcrumbJsonLd([
+      { name: "Trang chủ", path: "/" },
+      { name: "Kiến thức", path: "/tin-tuc" },
+      { name: article.title, path: `/tin-tuc/${article.slug}` },
+    ]),
+  ];
 
   return (
     <main id="noi-dung">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdString(structuredData) }} />
       <article className="section pg-head" aria-labelledby="page-h">
         <div className="wrap pg-prose">
           <Breadcrumbs items={[{ href: "/tin-tuc", label: "Kiến thức" }, { label: article.title }]} />

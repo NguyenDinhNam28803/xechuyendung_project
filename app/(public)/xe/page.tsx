@@ -9,6 +9,7 @@ import { getPublicVehicleCategories, getPublicVehicles } from "../../lib/content
 export const metadata: Metadata = {
   title: "Danh mục xe tải và xe chuyên dụng",
   description: "Tra cứu xe tải, xe chữa cháy, xe cứu hộ và xe môi trường; lọc theo nhóm, tìm theo tên và so sánh tối đa 3 xe.",
+  alternates: { canonical: "/xe" },
 };
 
 export default function VehiclesPage() {

@@ -1,3 +1,4 @@
+import { revalidateTag } from "next/cache";
 import { cookies } from "next/headers";
 import { articles } from "../../../../data/articles";
 import { vehicles } from "../../../../data/vehicles";
@@ -8,6 +9,7 @@ import {
   unavailable,
 } from "../../../../lib/admin-backend";
 import { forwardedQueryKeys, isAllowedPath } from "../../../../lib/admin-paths";
+import { tagsForAdminWrite } from "../../../../lib/content-tags";
 
 type RouteContext = { params: Promise<{ path: string[] }> };
 
@@ -100,6 +102,12 @@ async function proxy(request: Request, context: RouteContext) {
 
   if (response.status === 401) {
     cookieStore.set(sessionCookie, "", sessionCookieOptions(0));
+  }
+  // Ghi thành công nội dung công khai → xóa cache trang công khai liên quan.
+  // { expire: 0 }: lượt xem kế tiếp lấy dữ liệu mới ngay (không trả bản cũ),
+  // để biên tập viên thấy thay đổi khi mở trang ngay sau khi lưu.
+  if (response.ok && request.method !== "GET") {
+    for (const tag of tagsForAdminWrite(path)) revalidateTag(tag, { expire: 0 });
   }
   return new Response(await response.text(), {
     status: response.status,

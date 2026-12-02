@@ -12,7 +12,7 @@ import { useSelection } from "../../_lib/use-selection";
 import { apiQuery, usePagedList } from "../../_lib/use-paged-list";
 import { DetailDialog, DetailItem } from "../detail-dialog";
 import { Drawer } from "../drawer";
-import { SectionsEditor, SlugField } from "../form-editors";
+import { SectionsEditor, SlugField, SeoFieldsEditor } from "../form-editors";
 import {
   ContentBulkButtons,
   DataTable,
@@ -41,6 +41,8 @@ type ArticleForm = {
   summary: string;
   sections: ArticleSectionRow[];
   isPublished: boolean;
+  seoTitle: string;
+  seoDescription: string;
 };
 
 const emptyForm = (): ArticleForm => ({
@@ -50,6 +52,8 @@ const emptyForm = (): ArticleForm => ({
   summary: "",
   sections: [{ heading: "", paragraphs: "" }],
   isPublished: false,
+  seoTitle: "",
+  seoDescription: "",
 });
 
 const filterKeys = ["published", "sort", "limit"] as const;
@@ -65,6 +69,8 @@ function toForm(article: AdminArticle): ArticleForm {
       paragraphs: joinParagraphs(section.paragraphs),
     })),
     isPublished: article.isPublished,
+    seoTitle: article.seoTitle ?? "",
+    seoDescription: article.seoDescription ?? "",
   };
 }
 
@@ -78,6 +84,9 @@ function toPayload(form: ArticleForm): ArticleInput {
     summary: form.summary,
     sections: sections.value,
     isPublished: form.isPublished,
+    // Chuỗi rỗng → null: trang dùng tên/mô tả mặc định.
+    seoTitle: form.seoTitle.trim() || null,
+    seoDescription: form.seoDescription.trim() || null,
   };
 }
 
@@ -250,6 +259,14 @@ export function ArticlesSection() {
               multiline
               fullWidth
               maxLength={2000}
+            />
+            <SeoFieldsEditor
+              fallbackDescription={form.summary}
+              fallbackTitle={form.title}
+              onChange={(seo) => editor.setForm({ ...form, ...seo })}
+              path={`/tin-tuc/${form.slug || "…"}`}
+              seoDescription={form.seoDescription}
+              seoTitle={form.seoTitle}
             />
             <SectionsEditor
               onChange={(sections) => editor.setForm({ ...form, sections })}

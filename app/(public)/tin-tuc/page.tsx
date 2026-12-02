@@ -9,6 +9,7 @@ import { getPublicArticles } from "../../lib/content";
 export const metadata: Metadata = {
   title: "Kiến thức chọn xe",
   description: "Bài viết tham khảo về lựa chọn xe, chuẩn bị báo giá và xác nhận thông tin kỹ thuật.",
+  alternates: { canonical: "/tin-tuc" },
 };
 
 export default function NewsPage() {

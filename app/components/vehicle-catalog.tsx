@@ -5,15 +5,13 @@ import { useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import KitImage from "./kit-image";
 import VehicleArtwork from "./vehicle-artwork";
-import {
-  vehicleCategories,
-  vehicleCategoryBySlug,
-  type VehicleCategory,
-  type Vehicle,
-} from "../data/vehicles";
+import type { Vehicle } from "../data/vehicles";
 
 const maximumComparedVehicles = 3;
-type CatalogCategory = "Tất cả" | VehicleCategory;
+const allCategories = "Tất cả";
+
+/** Danh mục lấy từ API (`GET /vehicle-categories`), theo thứ tự quản trị đặt. */
+export type CatalogCategoryOption = { name: string; slug: string };
 
 function normalize(value: string) {
   return value
@@ -23,22 +21,47 @@ function normalize(value: string) {
     .toLocaleLowerCase("vi");
 }
 
-export default function VehicleCatalog({ vehicles }: { vehicles: Vehicle[] }) {
+export default function VehicleCatalog({
+  categories,
+  vehicles,
+}: {
+  categories: CatalogCategoryOption[];
+  vehicles: Vehicle[];
+}) {
   const searchParams = useSearchParams();
   const categorySlug = searchParams.get("loai");
-  const category =
-    Object.entries(vehicleCategoryBySlug).find(([slug]) => slug === categorySlug)?.[1] ?? "Tất cả";
-  const initialCategory: CatalogCategory =
-    category === "Tất cả" || vehicleCategories.includes(category) ? category : "Tất cả";
+  const initialCategory =
+    categories.find((category) => category.slug === categorySlug)?.name ?? allCategories;
 
-  return <VehicleCatalogContent key={searchParams.toString()} initialCategory={initialCategory} vehicles={vehicles} />;
+  // Chỉ hiện nhóm đang có xe công khai (cộng nhóm đang được chọn qua link),
+  // để danh mục mới tạo trong quản trị không thành tab rỗng.
+  const tabs = [
+    allCategories,
+    ...categories
+      .map((category) => category.name)
+      .filter(
+        (name) =>
+          name === initialCategory || vehicles.some((vehicle) => vehicle.category === name),
+      ),
+  ];
+
+  return (
+    <VehicleCatalogContent
+      initialCategory={initialCategory}
+      key={searchParams.toString()}
+      tabs={tabs}
+      vehicles={vehicles}
+    />
+  );
 }
 
 function VehicleCatalogContent({
   initialCategory,
+  tabs,
   vehicles,
 }: {
-  initialCategory: CatalogCategory;
+  initialCategory: string;
+  tabs: string[];
   vehicles: Vehicle[];
 }) {
   const [activeCategory, setActiveCategory] = useState(initialCategory);
@@ -52,7 +75,7 @@ function VehicleCatalogContent({
   const filteredVehicles = useMemo(() => {
     const query = normalize(search.trim());
     return vehicles.filter((vehicle) => {
-      const matchesCategory = activeCategory === "Tất cả" || vehicle.category === activeCategory;
+      const matchesCategory = activeCategory === allCategories || vehicle.category === activeCategory;
       const matchesSearch =
         !query ||
         normalize(
@@ -70,8 +93,8 @@ function VehicleCatalogContent({
     });
   }, [activeCategory, search, vehicles]);
 
-  const countOf = (category: CatalogCategory) =>
-    category === "Tất cả" ? vehicles.length : vehicles.filter((vehicle) => vehicle.category === category).length;
+  const countOf = (category: string) =>
+    category === allCategories ? vehicles.length : vehicles.filter((vehicle) => vehicle.category === category).length;
 
   function toggleComparedVehicle(slug: string) {
     setComparedSlugs((current) => {
@@ -85,7 +108,7 @@ function VehicleCatalogContent({
     <>
       <div className="pg-filters" id="danh-muc">
         <div className="tabs" role="group" aria-label="Lọc theo nhóm xe">
-          {vehicleCategories.map((category) => (
+          {tabs.map((category) => (
             <button
               aria-pressed={activeCategory === category}
               className="tab"
@@ -112,7 +135,7 @@ function VehicleCatalogContent({
         </label>
       </div>
       <p className="pg-result t-small muted" aria-live="polite" aria-atomic="true">
-        {filteredVehicles.length} dòng xe{activeCategory !== "Tất cả" ? ` trong nhóm ${activeCategory}` : ""}
+        {filteredVehicles.length} dòng xe{activeCategory !== allCategories ? ` trong nhóm ${activeCategory}` : ""}
       </p>
 
       {filteredVehicles.length > 0 ? (

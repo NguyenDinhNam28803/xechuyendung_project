@@ -2,17 +2,29 @@
 
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
-import { contactVehicleCategories, getVehicleBySlug } from "../data/vehicles";
+import { otherContactCategory } from "../data/vehicles";
 
 type Status = { kind: "idle" | "sending" | "sent" | "error"; message: string };
 
-export default function ContactForm() {
+/** Xe khách đang xem khi bấm "Tư vấn xe này" (`/lien-he?xe=<slug>`), tra qua API. */
+export type ContactVehicle = { slug: string; name: string; category: string };
+
+/**
+ * Form yêu cầu tư vấn. Danh mục và xe được trang (server component) tải từ
+ * API rồi truyền vào, nên xe và danh mục tạo trong quản trị hiện đúng ở đây.
+ */
+export default function ContactForm({
+  categories,
+  vehicle,
+}: {
+  categories: string[];
+  vehicle?: ContactVehicle;
+}) {
   const [status, setStatus] = useState<Status>({ kind: "idle", message: "" });
-  const searchParams = useSearchParams();
-  const vehicleSlug = searchParams.get("xe") ?? "";
-  const vehicle = getVehicleBySlug(vehicleSlug);
   const isSubmitting = status.kind === "sending";
+  const options = [...categories, otherContactCategory];
+  const defaultCategory =
+    vehicle && categories.includes(vehicle.category) ? vehicle.category : "";
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -33,7 +45,7 @@ export default function ContactForm() {
           category: formData.get("category"),
           location: formData.get("location"),
           message: formData.get("message"),
-          vehicleSlug: vehicle?.slug ?? vehicleSlug,
+          vehicleSlug: vehicle?.slug ?? "",
           companyWebsite: formData.get("companyWebsite"),
           consent: formData.get("consent") === "on",
         }),
@@ -96,9 +108,9 @@ export default function ContactForm() {
         </label>
         <label className="field" htmlFor="contact-category">
           Dòng xe quan tâm *
-          <select defaultValue={vehicle?.category ?? ""} id="contact-category" name="category" required>
+          <select defaultValue={defaultCategory} id="contact-category" name="category" required>
             <option disabled value="">Chọn dòng xe</option>
-            {contactVehicleCategories.map((option) => (
+            {options.map((option) => (
               <option key={option}>{option}</option>
             ))}
           </select>

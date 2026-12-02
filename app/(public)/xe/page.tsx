@@ -4,7 +4,7 @@ import PageHead from "../../components/page-head";
 import SiteFooter from "../../components/site-footer";
 import SiteHeader from "../../components/site-header";
 import VehicleCatalog from "../../components/vehicle-catalog";
-import { getPublicVehicles } from "../../lib/content";
+import { getPublicVehicleCategories, getPublicVehicles } from "../../lib/content";
 
 export const metadata: Metadata = {
   title: "Danh mục xe tải và xe chuyên dụng",
@@ -38,6 +38,9 @@ export default function VehiclesPage() {
 }
 
 async function Catalog() {
-  const vehicles = await getPublicVehicles();
-  return <VehicleCatalog vehicles={vehicles} />;
+  const [vehicles, categories] = await Promise.all([
+    getPublicVehicles(),
+    getPublicVehicleCategories(),
+  ]);
+  return <VehicleCatalog categories={categories} vehicles={vehicles} />;
 }

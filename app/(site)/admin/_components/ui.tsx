@@ -253,6 +253,9 @@ export function Field<Form extends Record<string, unknown>>({
   placeholder?: string;
   autoComplete?: string;
   minLength?: number;
+  /** Ràng buộc định dạng của trình duyệt (chỉ áp dụng cho input một dòng). */
+  pattern?: string;
+  title?: string;
 }) {
   const value = String(form[name] ?? "");
   const update = (next: string) => onChange({ ...form, [name]: next });

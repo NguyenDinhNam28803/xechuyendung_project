@@ -5,6 +5,7 @@ import PageHead from "../../components/page-head";
 import SiteHeader from "../../components/site-header";
 import { CONTACT_NAME, EMAIL, PHONE, PHONE_LABEL } from "../../components/site-constants";
 import SiteFooter from "../../components/site-footer";
+import { getPublicVehicle, getPublicVehicleCategories } from "../../lib/content";
 
 export const metadata: Metadata = {
   title: "Liên hệ tư vấn xe",
@@ -17,7 +18,9 @@ const steps = [
   ["Xác nhận báo giá", "Theo cấu hình và thời điểm cụ thể."],
 ];
 
-export default function ContactPage() {
+type ContactPageProps = { searchParams: Promise<{ xe?: string | string[] }> };
+
+export default function ContactPage({ searchParams }: ContactPageProps) {
   return (
     <>
       <SiteHeader current="/lien-he" />
@@ -49,7 +52,7 @@ export default function ContactPage() {
             </aside>
             <div className="span-7 start-6 pg-anchor" id="contact-form">
               <Suspense fallback={<div className="card pg-form-card muted">Đang tải biểu mẫu…</div>}>
-                <ContactForm />
+                <ContactFormWithData searchParams={searchParams} />
               </Suspense>
             </div>
           </div>
@@ -62,5 +65,28 @@ export default function ContactPage() {
         label={`Gọi ${PHONE_LABEL}`}
       />
     </>
+  );
+}
+
+/**
+ * Tải danh mục và xe khách đang quan tâm (`?xe=<slug>`) từ API trước khi dựng
+ * form. Slug lạ hoặc xe chưa xuất bản thì form vẫn hiện, chỉ không gắn xe.
+ */
+async function ContactFormWithData({ searchParams }: ContactPageProps) {
+  const { xe } = await searchParams;
+  const slug = typeof xe === "string" && /^[a-z0-9-]{1,120}$/.test(xe) ? xe : undefined;
+  const [categories, vehicle] = await Promise.all([
+    getPublicVehicleCategories(),
+    slug ? getPublicVehicle(slug) : Promise.resolve(undefined),
+  ]);
+  return (
+    <ContactForm
+      categories={categories.map((category) => category.name)}
+      vehicle={
+        vehicle
+          ? { slug: vehicle.slug, name: vehicle.name, category: vehicle.category }
+          : undefined
+      }
+    />
   );
 }

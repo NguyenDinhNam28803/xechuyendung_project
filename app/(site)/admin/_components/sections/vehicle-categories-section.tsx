@@ -3,6 +3,7 @@
 import { useCallback } from "react";
 import { adminFetch } from "../../_lib/admin-api";
 import { formatDate } from "../../_lib/format";
+import { slugify } from "../../_lib/slug";
 import type { PageResponse, VehicleCategory, VehicleCategoryInput } from "../../_lib/types";
 import { useEntityEditor } from "../../_lib/use-entity-editor";
 import { apiQuery, usePagedList } from "../../_lib/use-paged-list";
@@ -22,15 +23,17 @@ import {
 
 type CategoryForm = {
   name: string;
+  slug: string;
   description: string;
   sortOrder: string;
 };
 
-const emptyForm = (): CategoryForm => ({ name: "", description: "", sortOrder: "0" });
+const emptyForm = (): CategoryForm => ({ name: "", slug: "", description: "", sortOrder: "0" });
 
 function toForm(category: VehicleCategory): CategoryForm {
   return {
     name: category.name,
+    slug: category.slug,
     description: category.description,
     sortOrder: String(category.sortOrder),
   };
@@ -41,12 +44,19 @@ function toPayload(form: CategoryForm): VehicleCategoryInput {
   if (!Number.isInteger(sortOrder) || sortOrder < 0 || sortOrder > 10_000) {
     throw new Error("Thứ tự hiển thị phải là số nguyên từ 0 đến 10.000.");
   }
-  return { name: form.name.trim(), description: form.description.trim(), sortOrder };
+  // Slug trống: server tự sinh từ tên khi tạo mới, giữ nguyên khi sửa.
+  return {
+    name: form.name.trim(),
+    slug: form.slug.trim(),
+    description: form.description.trim(),
+    sortOrder,
+  };
 }
 
 /**
- * Danh mục xe dùng trong form xe. Đổi tên một danh mục sẽ đổi luôn danh mục
- * của các xe đang dùng tên cũ; chỉ xóa được danh mục không còn xe nào.
+ * Danh mục xe: dùng trong form xe, bộ lọc trang /xe (theo slug) và form liên
+ * hệ. Xe gắn với danh mục bằng khóa ngoại nên đổi tên danh mục thì tên trên xe
+ * đổi theo; chỉ xóa được danh mục không còn xe nào.
  */
 export function VehicleCategoriesSection() {
   const loader = useCallback(
@@ -79,6 +89,11 @@ export function VehicleCategoriesSection() {
           {category.description && <small>{category.description}</small>}
         </>
       ),
+    },
+    {
+      key: "slug",
+      header: "Đường dẫn lọc",
+      cell: (category) => <code>/xe?loai={category.slug}</code>,
     },
     {
       key: "vehicleCount",
@@ -134,7 +149,7 @@ export function VehicleCategoriesSection() {
         columns={columns}
         emptyMessage="Chưa có danh mục nào."
         loading={list.loading}
-        minWidth={640}
+        minWidth={760}
         rows={list.items}
         title="Danh mục"
         total={list.pageInfo.total}
@@ -175,6 +190,22 @@ export function VehicleCategoriesSection() {
               onChange={editor.setForm}
               required
             />
+            <Field
+              form={form}
+              fullWidth
+              label="Slug (dùng trong đường dẫn /xe?loai=…)"
+              maxLength={100}
+              name="slug"
+              onChange={editor.setForm}
+              pattern="[a-z0-9]+(-[a-z0-9]+)*"
+              placeholder={slugify(form.name, 100) || "xe-tai"}
+              title="Chữ thường không dấu, số và dấu gạch ngang"
+            />
+            <p className="admin-form-note admin-full-width">
+              {editor.isEditing
+                ? "Đổi slug làm link cũ tới nhóm này không còn lọc đúng."
+                : "Để trống để tạo tự động từ tên."}
+            </p>
             <Field
               form={form}
               fullWidth

@@ -2117,6 +2117,8 @@ export interface paths {
                     content: {
                         "application/json": {
                             name: string;
+                            /** @description Stable identifier for catalog links (`/xe?loai=<slug>`). */
+                            slug: string;
                             description: string;
                         }[];
                     };
@@ -2338,7 +2340,7 @@ export interface components {
             pagination: components["schemas"]["PageInfo"];
         };
         /** @description Published vehicle without id or isPublished. */
-        PublicVehicle: WithRequired<components["schemas"]["VehicleFields"], "slug" | "name" | "make" | "category" | "description" | "artwork" | "images" | "badge" | "useCase" | "highlights" | "knownDetails" | "sourceUrl">;
+        PublicVehicle: WithRequired<components["schemas"]["VehicleFields"], "slug" | "name" | "make" | "category" | "categoryId" | "description" | "artwork" | "images" | "badge" | "useCase" | "highlights" | "knownDetails" | "sourceUrl">;
         /** @description Published article without id or isPublished. */
         PublicArticle: WithRequired<components["schemas"]["ArticleFields"], "slug" | "category" | "title" | "summary" | "sections">;
         PublicLegalResource: {
@@ -2364,6 +2366,9 @@ export interface components {
         Vehicle: components["schemas"]["VehicleInput"] & {
             /** Format: uuid */
             id: string;
+            category: string;
+            /** Format: uuid */
+            categoryId: string;
             /** Format: date-time */
             createdAt: string;
             /** Format: date-time */
@@ -2373,7 +2378,13 @@ export interface components {
             slug?: string;
             name?: string;
             make?: string;
+            /** @description Category name, matched case-insensitively against existing categories. Always the canonical name in responses. An unknown name is rejected with 400. */
             category?: string;
+            /**
+             * Format: uuid
+             * @description Category id (vehicle_categories.id). Takes precedence over `category` when both are sent.
+             */
+            categoryId?: string;
             description?: string;
             /** @enum {string} */
             artwork?: "cargo" | "fire" | "rescue";
@@ -2389,7 +2400,8 @@ export interface components {
             sourceUrl?: string | null;
             isPublished?: boolean;
         };
-        VehicleInput: WithRequired<components["schemas"]["VehicleFields"], "slug" | "name" | "make" | "category" | "description" | "artwork" | "images" | "badge" | "useCase" | "highlights" | "knownDetails" | "isPublished">;
+        /** @description Send `category` (name), `categoryId`, or both (the id wins). At least one is required; a request with neither is rejected with 400. */
+        VehicleInput: WithRequired<components["schemas"]["VehicleFields"], "slug" | "name" | "make" | "description" | "artwork" | "images" | "badge" | "useCase" | "highlights" | "knownDetails" | "isPublished">;
         /** @description One or more mutable vehicle fields; id is not accepted. */
         VehiclePatch: components["schemas"]["VehicleFields"];
         Article: components["schemas"]["ArticleInput"] & {
@@ -2667,6 +2679,7 @@ export interface components {
             /** Format: uuid */
             id: string;
             name: string;
+            slug: string;
             description: string;
             sortOrder: number;
             vehicleCount: number;
@@ -2677,11 +2690,14 @@ export interface components {
         };
         VehicleCategoryInput: {
             name: string;
+            /** @description Derived from the name when omitted or empty. */
+            slug?: string;
             description?: string;
             sortOrder?: number;
         };
         VehicleCategoryPatch: {
             name?: string;
+            slug?: string;
             description?: string;
             sortOrder?: number;
         };

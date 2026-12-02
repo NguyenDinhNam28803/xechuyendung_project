@@ -32,9 +32,13 @@ export async function adminFetch<T = void>(
   const url = path.startsWith("/session/")
     ? `/api/admin${path}`
     : `/api/admin/content${path}`;
+  // FormData (tải file): để trình duyệt tự đặt Content-Type multipart kèm boundary.
+  const isFormData = typeof FormData !== "undefined" && options.body instanceof FormData;
   const response = await fetch(url, {
     ...options,
-    headers: { "Content-Type": "application/json", ...options.headers },
+    headers: isFormData
+      ? options.headers
+      : { "Content-Type": "application/json", ...options.headers },
     cache: "no-store",
   });
   const result: unknown =

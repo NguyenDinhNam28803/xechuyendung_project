@@ -25,7 +25,10 @@ export function isAllowedImageUrl(value: string) {
   if (!trimmed || trimmed.length > limits.imageLength) return false;
   if (trimmed.startsWith("/")) return !trimmed.startsWith("//") && !trimmed.includes("\\");
   try {
-    return new URL(trimmed).protocol === "https:";
+    const url = new URL(trimmed);
+    if (url.protocol === "https:") return true;
+    // Ảnh tải lên khi phát triển/CI do API cục bộ phục vụ qua http (MEDIA_STORAGE=local).
+    return url.protocol === "http:" && (url.hostname === "localhost" || url.hostname === "127.0.0.1");
   } catch {
     return false;
   }

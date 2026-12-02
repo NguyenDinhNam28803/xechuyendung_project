@@ -72,6 +72,7 @@ export const entityLabels: Record<ActivityEntry["entityType"], string> = {
   legal_guide: "Tìm hiểu pháp lý",
   contact_submission: "Yêu cầu liên hệ",
   admin_user: "Tài khoản",
+  media_asset: "Ảnh",
   system: "Hệ thống",
 };
 

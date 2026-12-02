@@ -11,6 +11,9 @@ import { forwardedQueryKeys, isAllowedPath } from "../../../../lib/admin-paths";
 
 type RouteContext = { params: Promise<{ path: string[] }> };
 
+/** 4 MB ảnh + phần đầu multipart; khớp giới hạn của API và dưới 4,5 MB của Vercel. */
+const maximumUploadRequestBytes = 4 * 1024 * 1024 + 64 * 1024;
+
 export async function GET(request: Request, context: RouteContext) {
   return proxy(request, context);
 }
@@ -55,7 +58,21 @@ async function proxy(request: Request, context: RouteContext) {
   const headers = new Headers({ Authorization: `Bearer ${token}` });
   let body: string | undefined;
 
-  if (request.method === "POST" || request.method === "PATCH") {
+  const isUpload = path.length === 1 && path[0] === "media";
+  if (isUpload) {
+    // Tải ảnh: chuyển nguyên multipart (nhị phân) cho API, giữ boundary trong
+    // Content-Type. Chặn sớm body quá lớn; API tự kiểm tra lại (≤ 4 MB/ảnh).
+    const contentType = request.headers.get("content-type") ?? "";
+    const declaredLength = Number(request.headers.get("content-length") ?? "0");
+    if (request.method !== "POST" || !contentType.startsWith("multipart/form-data")) {
+      return Response.json({ message: "Yêu cầu tải ảnh không hợp lệ." }, { status: 400 });
+    }
+    if (declaredLength > maximumUploadRequestBytes) {
+      return Response.json({ message: "Ảnh vượt quá 4 MB." }, { status: 413 });
+    }
+    headers.set("Content-Type", contentType);
+  }
+  if (!isUpload && (request.method === "POST" || request.method === "PATCH")) {
     headers.set("Content-Type", "application/json");
     // Nội dung mẫu lấy từ dữ liệu tĩnh của website; server luôn lưu ở trạng
     // thái nháp để người quản trị duyệt trước khi công khai.
@@ -73,9 +90,9 @@ async function proxy(request: Request, context: RouteContext) {
     response = await fetch(url, {
       method: request.method,
       headers,
-      body,
+      body: isUpload ? await request.arrayBuffer() : body,
       cache: "no-store",
-      signal: AbortSignal.timeout(10_000),
+      signal: AbortSignal.timeout(isUpload ? 30_000 : 10_000),
     });
   } catch (error) {
     return unavailable("an admin request", error);

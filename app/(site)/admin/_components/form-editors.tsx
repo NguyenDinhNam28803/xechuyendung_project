@@ -1,5 +1,8 @@
 "use client";
 
+import { useRef, useState, type DragEvent } from "react";
+import { errorMessage } from "../_lib/admin-api";
+import { acceptedImageTypes, uploadImage } from "../_lib/image-upload";
 import {
   isAllowedImageUrl,
   limits,
@@ -148,7 +151,11 @@ export function SpecsEditor({
   );
 }
 
-/** Danh sách URL ảnh kèm ảnh xem trước (tối đa 4 ảnh). */
+/**
+ * Ảnh của xe (tối đa 4): tải ảnh lên (nút hoặc kéo thả, nhiều ảnh một lúc) hoặc
+ * dán URL. Ảnh tải lên được API chuyển sang WebP và lưu ở kho ảnh; ô URL chỉ
+ * nhận link https:// hoặc đường dẫn nội bộ.
+ */
 export function ImageListEditor({
   value,
   onChange,
@@ -156,11 +163,62 @@ export function ImageListEditor({
   value: string[];
   onChange: (images: string[]) => void;
 }) {
+  const fileInput = useRef<HTMLInputElement>(null);
+  const [progress, setProgress] = useState("");
+  const [uploadError, setUploadError] = useState("");
+  const [dragging, setDragging] = useState(false);
+  const free = limits.images - value.filter((image) => image.trim()).length;
+  const uploading = progress !== "";
+
+  async function upload(files: File[]) {
+    if (files.length === 0 || uploading) return;
+    setUploadError("");
+    if (files.length > free) {
+      setUploadError(
+        free > 0
+          ? `Chỉ còn chỗ cho ${free} ảnh; đã bỏ qua ${files.length - free} ảnh.`
+          : `Mỗi xe tối đa ${limits.images} ảnh.`,
+      );
+      files = files.slice(0, Math.max(0, free));
+    }
+    // Giữ các ô đã có nội dung; ảnh mới nối vào cuối theo thứ tự chọn.
+    let images = value.filter((image) => image.trim());
+    for (const [index, file] of files.entries()) {
+      setProgress(`Đang tải ảnh ${index + 1}/${files.length}…`);
+      try {
+        const uploaded = await uploadImage(file);
+        images = [...images, uploaded.url];
+        onChange(images);
+      } catch (error) {
+        setUploadError(`${file.name}: ${errorMessage(error)}`);
+        break;
+      }
+    }
+    setProgress("");
+  }
+
+  function onDrop(event: DragEvent<HTMLFieldSetElement>) {
+    event.preventDefault();
+    setDragging(false);
+    void upload([...event.dataTransfer.files]);
+  }
+
   return (
-    <fieldset className="admin-fieldset admin-full-width">
+    <fieldset
+      className={`admin-fieldset admin-full-width${dragging ? " admin-dropzone-active" : ""}`}
+      onDragLeave={() => setDragging(false)}
+      onDragOver={(event) => {
+        if (event.dataTransfer.types.includes("Files")) {
+          event.preventDefault();
+          setDragging(true);
+        }
+      }}
+      onDrop={onDrop}
+    >
       <legend>Hình ảnh (tối đa {limits.images})</legend>
       <p className="admin-field-hint">
-        URL bắt đầu bằng https:// hoặc đường dẫn nội bộ bắt đầu bằng /. Ảnh đầu tiên là ảnh đại diện.
+        Tải ảnh JPEG, PNG hoặc WebP lên (kéo thả vào đây được), hoặc dán URL https://. Ảnh lớn được tự thu
+        nhỏ; vị trí GPS trong ảnh chụp bị xóa. Ảnh đầu tiên là ảnh đại diện.
       </p>
       <div className="admin-repeat-list">
         {value.map((image, index) => {
@@ -197,14 +255,45 @@ export function ImageListEditor({
           );
         })}
       </div>
-      <button
-        className="admin-add-button"
-        disabled={value.length >= limits.images}
-        onClick={() => onChange([...value, ""])}
-        type="button"
-      >
-        + Thêm ảnh
-      </button>
+      {uploadError && (
+        <p className="admin-feedback admin-feedback-error" role="alert">
+          {uploadError}
+        </p>
+      )}
+      <div className="admin-image-actions">
+        <button
+          className="admin-add-button"
+          disabled={free <= 0 || uploading}
+          onClick={() => fileInput.current?.click()}
+          type="button"
+        >
+          {uploading ? progress : "⇪ Tải ảnh lên"}
+        </button>
+        <button
+          className="admin-add-button"
+          disabled={value.length >= limits.images || uploading}
+          onClick={() => onChange([...value, ""])}
+          type="button"
+        >
+          + Thêm ảnh
+        </button>
+        <input
+          accept={acceptedImageTypes}
+          aria-label="Chọn ảnh để tải lên"
+          hidden
+          multiple
+          onChange={(event) => {
+            const files = [...(event.target.files ?? [])];
+            event.target.value = "";
+            void upload(files);
+          }}
+          ref={fileInput}
+          type="file"
+        />
+      </div>
+      <p aria-live="polite" className="sr-only">
+        {progress}
+      </p>
     </fieldset>
   );
 }

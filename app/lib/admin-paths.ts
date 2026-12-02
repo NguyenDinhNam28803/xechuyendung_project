@@ -42,6 +42,7 @@ export function isAllowedPath(path: string[]) {
       "activity",
       "contact-submissions",
       "import-defaults",
+      "media",
     ].includes(first);
   }
   if (path.length === 2) {

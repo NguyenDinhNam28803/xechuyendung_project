@@ -38,6 +38,12 @@ describe("slugify", () => {
 });
 
 describe("isAllowedImageUrl / cleanImages", () => {
+  it("chỉ nhận http:// cho API cục bộ (ảnh tải lên khi phát triển/CI)", () => {
+    assert.equal(isAllowedImageUrl("http://127.0.0.1:4000/media/vehicles/a.webp"), true);
+    assert.equal(isAllowedImageUrl("http://localhost:4000/media/a.webp"), true);
+    assert.equal(isAllowedImageUrl("http://cdn.example.com/a.jpg"), false);
+  });
+
   it("chấp nhận https và đường dẫn nội bộ", () => {
     assert.equal(isAllowedImageUrl("https://cdn.example.com/a.jpg"), true);
     assert.equal(isAllowedImageUrl("/images/a.jpg"), true);

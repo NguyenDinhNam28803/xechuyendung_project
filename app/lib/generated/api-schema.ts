@@ -1350,6 +1350,58 @@ export interface paths {
         };
         trace?: never;
     };
+    "/api/v1/admin/media": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Upload one image for vehicle galleries
+         * @description Accepts JPEG, PNG or WebP up to 4 MB in the `file` field. The image is decoded (content type and extension are not trusted), rotated per EXIF, shrunk to at most 2000 px on the long edge and re-encoded as WebP, which strips all metadata such as GPS. Stored under a random name in Supabase Storage (or the API's /media directory in local development). Returns 503 when no storage is configured.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "multipart/form-data": {
+                        /** Format: binary */
+                        file: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Stored image; put `url` into a vehicle's `images`. */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MediaAsset"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                413: components["responses"]["PayloadTooLarge"];
+                429: components["responses"]["TooManyRequests"];
+                503: components["responses"]["ServiceUnavailable"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/import-defaults": {
         parameters: {
             query?: never;
@@ -2549,7 +2601,7 @@ export interface components {
         /** @enum {string} */
         ActivityAction: "CREATE" | "UPDATE" | "DELETE" | "IMPORT" | "LOGIN" | "LOGOUT";
         /** @enum {string} */
-        ActivityEntityType: "vehicle" | "vehicle_category" | "article" | "policy" | "regulation" | "legal_guide" | "contact_submission" | "admin_user" | "system";
+        ActivityEntityType: "vehicle" | "vehicle_category" | "article" | "policy" | "regulation" | "legal_guide" | "contact_submission" | "admin_user" | "media_asset" | "system";
         ContactStatusCounts: {
             new: number;
             in_progress: number;
@@ -2674,6 +2726,17 @@ export interface components {
             /** Format: date-time */
             expiresAt: string;
             current: boolean;
+        };
+        MediaAsset: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uri */
+            url: string;
+            /** @constant */
+            contentType: "image/webp";
+            byteSize: number;
+            width: number;
+            height: number;
         };
         VehicleCategory: {
             /** Format: uuid */

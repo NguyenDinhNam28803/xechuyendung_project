@@ -65,6 +65,9 @@ jobs:
       # API bắt buộc 2FA cho mọi vai trò (mặc định của server). E2E đăng ký 2FA
       # cho admin qua giao diện ở auth.setup.ts; khóa mã hóa TOTP sinh ngẫu
       # nhiên mỗi lần chạy ở bước khởi động API bên dưới.
+      # Ảnh tải lên lưu vào thư mục của API (không cần Supabase trong CI).
+      MEDIA_STORAGE: local
+      MEDIA_PUBLIC_BASE_URL: http://127.0.0.1:4000
       # Biến cho Next.js và Playwright.
       CONTENT_API_URL: http://127.0.0.1:4000/api/v1
       E2E_ADMIN_USERNAME: e2e-admin

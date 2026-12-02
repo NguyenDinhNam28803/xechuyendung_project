@@ -1,22 +1,43 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import { Suspense } from "react";
 import { Breadcrumbs } from "../../../components/page-head";
 import SiteFooter from "../../../components/site-footer";
 import SiteHeader from "../../../components/site-header";
 import VehicleGallery from "../../../components/vehicle-gallery";
 import { MAIN_ACTION, PHONE, PHONE_LABEL } from "../../../components/site-constants";
-import { getPublicVehicle } from "../../../lib/content";
+import { getPublicVehicle, getSlugRedirect } from "../../../lib/content";
+import { absoluteUrl, breadcrumbJsonLd, jsonLdString, metaDescription } from "../../../lib/site";
 
 type VehiclePageProps = { params: Promise<{ slug: string }> };
 
 export async function generateMetadata({ params }: VehiclePageProps): Promise<Metadata> {
   const { slug } = await params;
   const vehicle = await getPublicVehicle(slug);
-  return vehicle
-    ? { title: vehicle.name, description: vehicle.description }
-    : { title: "Không tìm thấy xe" };
+  if (!vehicle) {
+    // Ở đây (trước khi trang bắt đầu stream) redirect trả 308 thật cho bot
+    // đọc HTML (Bingbot, Facebook, Zalo...). Trong thân trang, Next đã gửi
+    // header nên redirect chỉ còn dạng phía trình duyệt.
+    const current = await getSlugRedirect("vehicle", slug);
+    if (current) permanentRedirect(`/xe/${current}`);
+    return { title: "Không tìm thấy xe", robots: { index: false } };
+  }
+  const title = vehicle.seoTitle || vehicle.name;
+  const description = metaDescription(vehicle.seoDescription || vehicle.description);
+  const image = vehicle.images[0];
+  return {
+    // seoTitle là tiêu đề đầy đủ do biên tập viên viết: không gắn thêm hậu tố site.
+    title: vehicle.seoTitle ? { absolute: vehicle.seoTitle } : vehicle.name,
+    description,
+    alternates: { canonical: `/xe/${vehicle.slug}` },
+    openGraph: {
+      title,
+      description,
+      url: `/xe/${vehicle.slug}`,
+      ...(image ? { images: [{ url: absoluteUrl(image), alt: vehicle.name }] } : {}),
+    },
+  };
 }
 
 export default function VehicleDetailPage({ params }: VehiclePageProps) {
@@ -33,12 +54,23 @@ export default function VehicleDetailPage({ params }: VehiclePageProps) {
 async function VehicleDetailContent({ params }: VehiclePageProps) {
   const { slug } = await params;
   const vehicle = await getPublicVehicle(slug);
-  if (!vehicle) notFound();
+  if (!vehicle) {
+    // Slug cũ (xe đã đổi slug) → 308 tới địa chỉ mới, link cũ không thành 404.
+    const current = await getSlugRedirect("vehicle", slug);
+    if (current) permanentRedirect(`/xe/${current}`);
+    notFound();
+  }
+  const breadcrumbs = breadcrumbJsonLd([
+    { name: "Trang chủ", path: "/" },
+    { name: "Danh mục xe", path: "/xe" },
+    { name: vehicle.name, path: `/xe/${vehicle.slug}` },
+  ]);
   const contactHref = `/lien-he?xe=${vehicle.slug}#contact-form`;
 
   return (
     <>
       <main id="noi-dung">
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdString(breadcrumbs) }} />
         <section className="section pg-head" aria-labelledby="page-h">
           <div className="wrap">
             <Breadcrumbs items={[{ href: "/xe", label: "Danh mục xe" }, { label: vehicle.name }]} />

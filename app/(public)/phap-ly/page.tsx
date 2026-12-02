@@ -9,6 +9,7 @@ import { getPublicLegalResources } from "../../lib/content";
 export const metadata: Metadata = {
   title: "Quy định và pháp lý",
   description: "Văn bản tham khảo về quy định và nội dung tìm hiểu pháp lý liên quan đến xe chuyên dùng.",
+  alternates: { canonical: "/phap-ly" },
 };
 
 export default function LegalInformationPage() {

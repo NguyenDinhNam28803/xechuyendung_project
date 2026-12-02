@@ -9,6 +9,7 @@ import { getPublicLegalResources } from "../../lib/content";
 export const metadata: Metadata = {
   title: "Chính sách",
   description: "Dữ liệu liên hệ, quyền riêng tư và trạng thái các chính sách bán hàng, giao nhận, bảo hành.",
+  alternates: { canonical: "/chinh-sach" },
 };
 
 export default function PoliciesPage() {

@@ -8,6 +8,7 @@ import { serviceSteps as steps } from "../../data/service-steps";
 export const metadata: Metadata = {
   title: "Dịch vụ và quy trình tư vấn",
   description: "Bốn bước từ nhiệm vụ của xe đến phương án cấu hình, hồ sơ và hỗ trợ sau mua.",
+  alternates: { canonical: "/dich-vu" },
 };
 
 

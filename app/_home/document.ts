@@ -39,6 +39,7 @@ import fotonWaste from "../assets/xe-hut-chat-thai-foton-7/foton-waste-7-01.png"
 import { CONTACT_NAME, EMAIL, MAIN_ACTION, MAIN_HREF, PHONE, PHONE_LABEL } from "../components/site-constants";
 import { FOOTER_LEDE, footerInfo, footerLegal, navGroups, navLinks, navModels, type NavLink } from "../components/site-nav";
 import type { Article } from "../data/articles";
+import { jsonLdString, organizationJsonLd } from "../lib/site";
 import { serviceSteps } from "../data/service-steps";
 import type { Vehicle } from "../data/vehicles";
 
@@ -302,7 +303,12 @@ function vehicleHref(vehicles: Vehicle[], slug: string) {
   return vehicles.some((vehicle) => vehicle.slug === slug) ? `/xe/${slug}` : "/xe";
 }
 
-export function renderHome(vehicles: Vehicle[], fallback: Vehicle[], articles: Article[] = []) {
+export function renderHome(
+  vehicles: Vehicle[],
+  fallback: Vehicle[],
+  articles: Article[] = [],
+  baseUrl?: string,
+) {
   const count = (category: string) => vehicles.filter((vehicle) => vehicle.category === category).length;
   const isuzu =
     vehicles.find((vehicle) => vehicle.slug === "xe-chua-chay-isuzu-4-khoi") ??
@@ -331,7 +337,7 @@ export function renderHome(vehicles: Vehicle[], fallback: Vehicle[], articles: A
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="/favicon.ico">
 <meta name="theme-color" content="#dfdedb">
-<!-- <link rel="canonical" href="https://[tên miền của doanh nghiệp]/"> : chờ tên miền chính thức -->
+${baseUrl ? `<link rel="canonical" href="${escapeAttribute(`${baseUrl}/`)}">\n<script type="application/ld+json">${jsonLdString(organizationJsonLd())}</script>` : ""}
 <meta name="site-kind" content="other">
 <meta name="page-type" content="product">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -630,4 +636,9 @@ export function renderHome(vehicles: Vehicle[], fallback: Vehicle[], articles: A
 ${slides.length > 1 ? `<script type="module" src="/home/hero-slider.js"></script>` : ""}
 </body>
 </html>`;
+}
+
+/** Giá trị an toàn cho thuộc tính HTML trong chuỗi mẫu. */
+function escapeAttribute(value: string) {
+  return value.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
 }

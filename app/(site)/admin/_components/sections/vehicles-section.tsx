@@ -13,7 +13,7 @@ import { useSelection } from "../../_lib/use-selection";
 import { apiQuery, usePagedList } from "../../_lib/use-paged-list";
 import { DetailDialog, DetailItem, SourceLink } from "../detail-dialog";
 import { Drawer } from "../drawer";
-import { ImageListEditor, SlugField, SpecsEditor } from "../form-editors";
+import { ImageListEditor, SlugField, SpecsEditor, SeoFieldsEditor } from "../form-editors";
 import {
   ContentBulkButtons,
   DataTable,
@@ -50,6 +50,8 @@ type VehicleForm = {
   knownDetails: SpecRow[];
   sourceUrl: string;
   isPublished: boolean;
+  seoTitle: string;
+  seoDescription: string;
 };
 
 const emptyForm = (): VehicleForm => ({
@@ -66,6 +68,8 @@ const emptyForm = (): VehicleForm => ({
   knownDetails: [{ label: "", value: "" }],
   sourceUrl: "",
   isPublished: false,
+  seoTitle: "",
+  seoDescription: "",
 });
 
 const filterKeys = ["published", "sort", "limit"] as const;
@@ -85,6 +89,8 @@ function toForm(vehicle: AdminVehicle): VehicleForm {
     knownDetails: vehicle.knownDetails.map((spec) => ({ ...spec })),
     sourceUrl: vehicle.sourceUrl ?? "",
     isPublished: vehicle.isPublished,
+    seoTitle: vehicle.seoTitle ?? "",
+    seoDescription: vehicle.seoDescription ?? "",
   };
 }
 
@@ -109,6 +115,9 @@ function toPayload(form: VehicleForm): VehicleInput {
     knownDetails: knownDetails.value,
     sourceUrl: form.sourceUrl.trim() || null,
     isPublished: form.isPublished,
+    // Chuỗi rỗng → null: trang dùng tên/mô tả mặc định.
+    seoTitle: form.seoTitle.trim() || null,
+    seoDescription: form.seoDescription.trim() || null,
   };
 }
 
@@ -375,6 +384,14 @@ export function VehiclesSection() {
             <SpecsEditor
               onChange={(knownDetails) => editor.setForm({ ...form, knownDetails })}
               value={form.knownDetails}
+            />
+            <SeoFieldsEditor
+              fallbackDescription={form.description}
+              fallbackTitle={form.name}
+              onChange={(seo) => editor.setForm({ ...form, ...seo })}
+              path={`/xe/${form.slug || "…"}`}
+              seoDescription={form.seoDescription}
+              seoTitle={form.seoTitle}
             />
             <ImageListEditor onChange={(images) => editor.setForm({ ...form, images })} value={form.images} />
             <Field

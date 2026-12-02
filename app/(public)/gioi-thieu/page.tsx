@@ -7,6 +7,7 @@ import SiteHeader from "../../components/site-header";
 export const metadata: Metadata = {
   title: "Giới thiệu",
   description: "Website tư vấn xe tải và xe chuyên dụng theo công việc: cách nội dung được tổ chức và thông tin doanh nghiệp đang chờ xác nhận.",
+  alternates: { canonical: "/gioi-thieu" },
 };
 
 const points = [

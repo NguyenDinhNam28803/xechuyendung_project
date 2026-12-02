@@ -1,4 +1,6 @@
-import { cacheLife } from "next/cache";
+import { cacheLife, cacheTag } from "next/cache";
+import { contentTags } from "./lib/content-tags";
+import { siteUrl } from "./lib/site";
 import { renderHome } from "./_home/document";
 import { articles as sampleArticles, type Article } from "./data/articles";
 import { vehicles as sampleVehicles, type Vehicle } from "./data/vehicles";
@@ -21,12 +23,14 @@ async function fetchOr<T>(base: string, path: string, fallback: T): Promise<T> {
 async function buildHome(): Promise<string> {
   "use cache";
   cacheLife("minutes");
+  // Cùng tag với trang công khai: quản trị viên sửa xe/bài viết thì trang chủ cập nhật ngay.
+  cacheTag(contentTags.vehicles, contentTags.articles);
   const base = process.env.CONTENT_API_URL ?? "http://localhost:4000/api/v1";
   const [vehicles, articles] = await Promise.all([
     fetchOr<Vehicle[]>(base, "/vehicles", sampleVehicles),
     fetchOr<Article[]>(base, "/articles", sampleArticles),
   ]);
-  return renderHome(vehicles, sampleVehicles, articles);
+  return renderHome(vehicles, sampleVehicles, articles, siteUrl());
 }
 
 export async function GET() {

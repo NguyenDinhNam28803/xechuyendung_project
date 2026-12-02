@@ -708,3 +708,32 @@ dialog :is(h1, h2, h3) {
   outline-offset: 4px;
   background: #f3f6f7;
 }
+
+/* Xem trước kết quả tìm kiếm trong ô SEO. */
+.admin-serp-preview {
+  display: grid;
+  gap: 2px;
+  margin-top: 4px;
+  border: 1px solid #e3e8e8;
+  border-radius: 8px;
+  background: #fff;
+  padding: 12px 14px;
+  font-family: Arial, sans-serif;
+}
+
+.admin-serp-url {
+  color: #4d5156;
+  font-size: 12px;
+}
+
+.admin-serp-title {
+  color: #1a0dab;
+  font-size: 18px;
+  font-weight: 400;
+}
+
+.admin-serp-description {
+  color: #4d5156;
+  font-size: 13px;
+  line-height: 1.5;
+}

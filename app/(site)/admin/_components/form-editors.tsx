@@ -353,3 +353,68 @@ export function SectionsEditor({
     </fieldset>
   );
 }
+
+/** Giới hạn khớp với API (migration 011) và độ dài Google hiển thị. */
+export const seoLimits = { title: 70, description: 160 } as const;
+
+/**
+ * Tiêu đề và mô tả hiển thị trên Google, kèm bộ đếm ký tự và bản xem trước
+ * kết quả tìm kiếm. Để trống thì trang dùng tên/tiêu đề và mô tả/tóm tắt.
+ */
+export function SeoFieldsEditor({
+  seoTitle,
+  seoDescription,
+  fallbackTitle,
+  fallbackDescription,
+  path,
+  onChange,
+}: {
+  seoTitle: string;
+  seoDescription: string;
+  fallbackTitle: string;
+  fallbackDescription: string;
+  /** Đường dẫn trang công khai, ví dụ /xe/xe-tai-hino. */
+  path: string;
+  onChange: (next: { seoTitle: string; seoDescription: string }) => void;
+}) {
+  const previewTitle = seoTitle.trim() || (fallbackTitle ? `${fallbackTitle} · Xe Chuyên Dụng` : "");
+  const previewDescription = (seoDescription.trim() || fallbackDescription).replace(/\s+/g, " ");
+  return (
+    <fieldset className="admin-fieldset admin-full-width">
+      <legend>Hiển thị trên Google (tùy chọn)</legend>
+      <p className="admin-field-hint">
+        Để trống để dùng tên và mô tả của trang. Tiêu đề nên chứa từ khóa khách hay tìm (ví dụ “xe chữa cháy 5 khối Isuzu”).
+      </p>
+      <label>
+        Tiêu đề trên Google ({seoTitle.trim().length}/{seoLimits.title})
+        <input
+          maxLength={seoLimits.title}
+          onChange={(event) => onChange({ seoTitle: event.target.value, seoDescription })}
+          placeholder={previewTitle}
+          value={seoTitle}
+        />
+      </label>
+      <label>
+        Đoạn trích trên Google ({seoDescription.trim().length}/{seoLimits.description})
+        <textarea
+          maxLength={seoLimits.description}
+          onChange={(event) => onChange({ seoTitle, seoDescription: event.target.value })}
+          placeholder={fallbackDescription.slice(0, seoLimits.description)}
+          rows={2}
+          value={seoDescription}
+        />
+      </label>
+      {previewTitle && (
+        <div aria-label="Xem trước kết quả tìm kiếm" className="admin-serp-preview" role="group">
+          <span className="admin-serp-url">{path}</span>
+          <strong className="admin-serp-title">{previewTitle}</strong>
+          <span className="admin-serp-description">
+            {previewDescription.length > seoLimits.description
+              ? `${previewDescription.slice(0, seoLimits.description - 1)}…`
+              : previewDescription}
+          </span>
+        </div>
+      )}
+    </fieldset>
+  );
+}

@@ -7,6 +7,7 @@ import SiteHeader from "../../components/site-header";
 export const metadata: Metadata = {
   title: "Chuẩn bị trước khi mua xe",
   description: "Năm nhóm thông tin nên chuẩn bị khi tìm xe tải hoặc xe chuyên dụng.",
+  alternates: { canonical: "/tu-van-mua-xe" },
 };
 
 const checklist = [

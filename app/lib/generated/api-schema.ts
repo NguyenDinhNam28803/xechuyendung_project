@@ -2144,6 +2144,51 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/redirects/{type}/{slug}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Resolve an old slug to the current one
+         * @description Old slugs are recorded automatically when a vehicle or article slug changes (chains resolve to the latest slug). Answers 404 when there is no redirect or the target is not published.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    type: "vehicle" | "article";
+                    slug: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Current slug of the published target. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            slug: string;
+                        };
+                    };
+                };
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/vehicle-categories": {
         parameters: {
             query?: never;
@@ -2391,10 +2436,16 @@ export interface components {
             items: components["schemas"]["AdminUser"][];
             pagination: components["schemas"]["PageInfo"];
         };
-        /** @description Published vehicle without id or isPublished. */
-        PublicVehicle: WithRequired<components["schemas"]["VehicleFields"], "slug" | "name" | "make" | "category" | "categoryId" | "description" | "artwork" | "images" | "badge" | "useCase" | "highlights" | "knownDetails" | "sourceUrl">;
-        /** @description Published article without id or isPublished. */
-        PublicArticle: WithRequired<components["schemas"]["ArticleFields"], "slug" | "category" | "title" | "summary" | "sections">;
+        /** @description Published vehicle without id or isPublished; updatedAt feeds sitemap lastModified. */
+        PublicVehicle: WithRequired<components["schemas"]["VehicleFields"], "slug" | "name" | "make" | "category" | "categoryId" | "description" | "artwork" | "images" | "badge" | "useCase" | "highlights" | "knownDetails" | "sourceUrl" | "seoTitle" | "seoDescription"> & {
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        /** @description Published article without id or isPublished; updatedAt feeds sitemap lastModified. */
+        PublicArticle: WithRequired<components["schemas"]["ArticleFields"], "slug" | "category" | "title" | "summary" | "sections" | "seoTitle" | "seoDescription"> & {
+            /** Format: date-time */
+            updatedAt: string;
+        };
         PublicLegalResource: {
             slug: string;
             /** @enum {string} */
@@ -2451,6 +2502,10 @@ export interface components {
             /** Format: uri */
             sourceUrl?: string | null;
             isPublished?: boolean;
+            /** @description Title shown by search engines; null uses the name/title. */
+            seoTitle?: string | null;
+            /** @description Description shown by search engines; null uses the description/summary. */
+            seoDescription?: string | null;
         };
         /** @description Send `category` (name), `categoryId`, or both (the id wins). At least one is required; a request with neither is rejected with 400. */
         VehicleInput: WithRequired<components["schemas"]["VehicleFields"], "slug" | "name" | "make" | "description" | "artwork" | "images" | "badge" | "useCase" | "highlights" | "knownDetails" | "isPublished">;
@@ -2473,6 +2528,10 @@ export interface components {
                 heading: string;
                 paragraphs: string[];
             }[];
+            /** @description Title shown by search engines; null uses the title. */
+            seoTitle?: string | null;
+            /** @description Description shown by search engines; null uses the summary. */
+            seoDescription?: string | null;
             isPublished?: boolean;
         };
         ArticleInput: WithRequired<components["schemas"]["ArticleFields"], "slug" | "category" | "title" | "summary" | "sections" | "isPublished">;
